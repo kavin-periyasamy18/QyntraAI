@@ -1,5 +1,6 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, status
+from pydantic import BaseModel, Field
 
 # Initialize FastAPI application
 app = FastAPI(
@@ -14,6 +15,32 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Request model
+class TestCaseCreate(BaseModel):
+    title: str = Field(min_length=3, max_length=100)
+    description: str = Field(min_length=5)
+    priority: str = Field(default="medium")
+
+
+# Response model
+class TestCaseResponse(BaseModel):
+    id: int
+    title: str
+    description: str
+    priority: str
+
+
+# Temporary in-memory storage
+test_cases = [
+    {
+        "id": 1,
+        "title": "Verify login functionality",
+        "description": "Check login with valid credentials",
+        "priority": "high"
+    }
+]
+
+
 # Root endpoint
 @app.get("/")
 def home():
@@ -24,6 +51,7 @@ def home():
         "status": "Running successfully"
     }
 
+
 # Health check endpoint
 @app.get("/health")
 def health_check():
@@ -31,3 +59,30 @@ def health_check():
         "status": "healthy",
         "application": "Qyntra AI"
     }
+
+
+# GET endpoint - Retrieve all test cases
+@app.get(
+    "/api/test-cases",
+    response_model=list[TestCaseResponse]
+)
+def get_test_cases():
+    return test_cases
+
+
+# POST endpoint - Create a new test case
+@app.post(
+    "/api/test-cases",
+    response_model=TestCaseResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_test_case(test_case: TestCaseCreate):
+
+    new_test_case = {
+        "id": len(test_cases) + 1,
+        **test_case.model_dump()
+    }
+
+    test_cases.append(new_test_case)
+
+    return new_test_case

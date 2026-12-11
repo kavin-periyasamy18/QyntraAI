@@ -72,17 +72,22 @@ def get_test_cases():
 
 # POST endpoint - Create a new test case
 @app.post(
-    "/api/test-cases",
-    response_model=TestCaseResponse,
+    "/api/test-cases/bulk",
+    response_model=List[TestCaseResponse],
     status_code=status.HTTP_201_CREATED
 )
-def create_test_case(test_case: TestCaseCreate):
+def create_multiple_test_cases(
+    test_cases_input: List[TestCaseCreate]
+):
+    new_test_cases = []
 
-    new_test_case = {
-        "id": len(test_cases) + 1,
-        **test_case.model_dump()
-    }
+    for test_case in test_cases_input:
+        new_test_case = {
+            "id": len(test_cases) + 1,
+            **test_case.model_dump()
+        }
 
-    test_cases.append(new_test_case)
+        test_cases.append(new_test_case)
+        new_test_cases.append(new_test_case)
 
-    return new_test_case
+    return new_test_cases
